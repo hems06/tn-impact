@@ -1,0 +1,23 @@
+# Git ignore for DefectLens
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.env
+venv/
+.venv/
+node_modules/
+
+# Data files (uploaded by users, not part of source)
+data/**/
+!data/.gitkeep
+embeddings.json
+
+# Model weights (downloaded at runtime)
+models/*.pth
+models/*.pt
+
+# OS files
+.DS_Store
+Thumbs.db
+*.log

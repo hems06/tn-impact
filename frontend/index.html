@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>DefectLens — AI Visual Defect Detection</title>
+    <meta name="description" content="AI-powered visual defect detection for small-scale industries using smartphone camera">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="app-header">
+        <div class="header-content">
+            <div class="logo">
+                <div class="logo-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <path d="M12 8v4l2 2"/>
+                        <path d="M8 12h.01M16 12h.01"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1>DefectLens</h1>
+                    <span class="tagline">AI Visual Defect Detection</span>
+                </div>
+            </div>
+            <div class="status-badge" id="modelStatus">
+                <span class="status-dot"></span>
+                <span class="status-text">Checking...</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="app-main">
+        <!-- Tab Navigation -->
+        <nav class="tab-nav">
+            <button class="tab-btn active" data-tab="inspect" onclick="switchTab('inspect')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                Inspect
+            </button>
+            <button class="tab-btn" data-tab="train" onclick="switchTab('train')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                Train
+            </button>
+            <button class="tab-btn" data-tab="dashboard" onclick="switchTab('dashboard')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+                Dashboard
+            </button>
+        </nav>
+
+        <!-- ============ INSPECT TAB ============ -->
+        <section class="tab-content active" id="tab-inspect">
+            <!-- Camera Section -->
+            <div class="card camera-card">
+                <div class="camera-container" id="cameraContainer">
+                    <video id="cameraFeed" autoplay playsinline></video>
+                    <canvas id="captureCanvas" style="display:none;"></canvas>
+                    <img id="capturedImage" class="captured-preview" style="display:none;" alt="Captured">
+                    <div class="camera-overlay" id="cameraOverlay">
+                        <div class="scan-frame"></div>
+                        <p>Position product within frame</p>
+                    </div>
+                    <div class="camera-placeholder" id="cameraPlaceholder">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <rect x="2" y="6" width="20" height="14" rx="2"/>
+                            <circle cx="12" cy="13" r="4"/>
+                            <path d="M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+                        </svg>
+                        <p>Camera inactive</p>
+                    </div>
+                </div>
+
+                <div class="camera-controls">
+                    <button class="btn btn-secondary" id="btnStartCamera" onclick="toggleCamera()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="14" rx="2"/><circle cx="12" cy="13" r="4"/></svg>
+                        Start Camera
+                    </button>
+                    <button class="btn btn-primary" id="btnCapture" onclick="captureImage()" disabled>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg>
+                        Capture
+                    </button>
+                    <label class="btn btn-secondary" id="btnUploadFile">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                        Upload
+                        <input type="file" accept="image/*" id="fileInput" onchange="handleFileUpload(event)" hidden>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Check Defect Button -->
+            <button class="btn btn-check" id="btnCheck" onclick="checkDefect()" disabled>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+                Check for Defects
+            </button>
+
+            <!-- Result Card -->
+            <div class="card result-card" id="resultCard" style="display:none;">
+                <div class="result-header" id="resultHeader">
+                    <div class="result-icon" id="resultIcon"></div>
+                    <div class="result-text">
+                        <h2 id="resultStatus">—</h2>
+                        <p id="resultDefect">—</p>
+                    </div>
+                </div>
+                <div class="confidence-section">
+                    <div class="confidence-label">
+                        <span>Confidence</span>
+                        <span id="confidenceValue">0%</span>
+                    </div>
+                    <div class="confidence-bar">
+                        <div class="confidence-fill" id="confidenceFill"></div>
+                    </div>
+                </div>
+                <div class="scores-grid" id="scoresGrid"></div>
+                <div class="result-meta">
+                    <span id="inferenceTime">—</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ TRAIN TAB ============ -->
+        <section class="tab-content" id="tab-train">
+            <div class="card">
+                <h2 class="card-title">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                    Add Training Samples
+                </h2>
+                <p class="card-desc">Upload images of products to teach the AI. Add at least 3-5 images per category for good results.</p>
+
+                <div class="form-group">
+                    <label>Category</label>
+                    <div class="category-selector">
+                        <select id="trainCategory" onchange="handleCategoryChange()">
+                            <option value="">Select category...</option>
+                        </select>
+                        <button class="btn btn-small" onclick="showNewCategoryInput()">+ New</button>
+                    </div>
+                    <div class="new-category-input" id="newCategoryInput" style="display:none;">
+                        <input type="text" id="newCategoryName" placeholder="e.g. dent, rust, misalignment">
+                        <button class="btn btn-small btn-primary" onclick="createCategory()">Create</button>
+                        <button class="btn btn-small" onclick="hideNewCategoryInput()">Cancel</button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Upload Images</label>
+                    <div class="upload-zone" id="uploadZone" onclick="document.getElementById('trainFileInput').click()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                        <p>Click to select images or drag & drop</p>
+                        <span>JPG, PNG, BMP, WebP</span>
+                        <input type="file" id="trainFileInput" accept="image/*" multiple onchange="handleTrainUpload(event)" hidden>
+                    </div>
+                </div>
+
+                <div class="upload-preview" id="uploadPreview"></div>
+
+                <button class="btn btn-primary btn-full" id="btnUploadSamples" onclick="uploadTrainingSamples()" disabled>
+                    Upload Samples
+                </button>
+                <div class="upload-progress" id="uploadProgress" style="display:none;">
+                    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+                    <span id="progressText">0/0</span>
+                </div>
+            </div>
+
+            <!-- Update Model Card -->
+            <div class="card">
+                <h2 class="card-title">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
+                    Update Model
+                </h2>
+                <p class="card-desc">After adding new samples, click below to rebuild the AI model index.</p>
+                <button class="btn btn-accent btn-full" id="btnUpdateModel" onclick="updateModel()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
+                    Update Model Index
+                </button>
+                <div class="update-status" id="updateStatus"></div>
+            </div>
+        </section>
+
+        <!-- ============ DASHBOARD TAB ============ -->
+        <section class="tab-content" id="tab-dashboard">
+            <div class="card">
+                <h2 class="card-title">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+                    Dataset Overview
+                </h2>
+                <div class="stats-grid" id="statsGrid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="statTotalImages">0</div>
+                        <div class="stat-label">Total Images</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="statCategories">0</div>
+                        <div class="stat-label">Categories</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="statModelReady">—</div>
+                        <div class="stat-label">Model Status</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 class="card-title">Category Breakdown</h2>
+                <div class="category-list" id="categoryList">
+                    <p class="empty-state">Loading...</p>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 class="card-title">Quick Start Guide</h2>
+                <ol class="guide-steps">
+                    <li>
+                        <strong>Add "good" samples</strong>
+                        <p>Go to <em>Train</em> tab → select "good" → upload 3-5 photos of non-defective products.</p>
+                    </li>
+                    <li>
+                        <strong>Add defect samples</strong>
+                        <p>Upload 3-5 photos per defect type (scratch, crack, etc.).</p>
+                    </li>
+                    <li>
+                        <strong>Update Model</strong>
+                        <p>Click "Update Model Index" in the Train tab.</p>
+                    </li>
+                    <li>
+                        <strong>Start Inspecting</strong>
+                        <p>Go to <em>Inspect</em> tab → capture/upload product photo → tap "Check for Defects".</p>
+                    </li>
+                </ol>
+            </div>
+        </section>
+    </main>
+
+    <!-- Toast Notifications -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
